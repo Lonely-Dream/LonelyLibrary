@@ -172,18 +172,6 @@ void LogMemoryStr(int level, const char* desc, const void* addr, size_t size);
 | 6 | INF | `LOG_INFO` |
 | 7 | DBG | `LOG_DEBUG` |
 
-## 兼容性
-
-旧名仍可使用但已弃用，新代码请使用统一的 `level` 词汇：
-
-| 旧 | 新 |
-|----|----|
-| `SetDebugLevel` / `GetDebugLevel` | `SetLogLevel` / `GetLogLevel` |
-| `LOG_PRI_MAX` | `LOG_LEVEL_MAX` |
-| `PRIORITY_NAMES` | `LOG_LEVEL_NAMES` |
-
-旧符号在头文件里以 `static inline __attribute__((deprecated))` 包装或 `#define` 别名形式保留，使用旧名将产生 `-Wdeprecated-declarations` 警告。
-
 ## License
 
 MIT

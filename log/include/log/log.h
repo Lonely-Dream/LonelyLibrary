@@ -70,21 +70,9 @@ extern "C" {
 
     const struct timespec* GetStartTimespec(void);
 
-    /* ---- 兼容旧 API：保留旧名作为弃用别名（编译时给 deprecated 警告） ---- */
-    static inline __attribute__((deprecated("Use SetLogLevel")))
-    void SetDebugLevel(int level) { SetLogLevel(level); }
-
-    static inline __attribute__((deprecated("Use GetLogLevel")))
-    int GetDebugLevel(void) { return GetLogLevel(); }
-
 #ifdef __cplusplus
 }
 #endif
-
-/* 旧符号保留：PRIORITY_NAMES 是宏别名，指向同一数组，避免新增 extern 符号。 */
-#define PRIORITY_NAMES LOG_LEVEL_NAMES
-/* 旧常量保留：LOG_PRI_MAX 是 LOG_LEVEL_MAX 的别名。新代码请使用 LOG_LEVEL_MAX。 */
-#define LOG_PRI_MAX LOG_LEVEL_MAX
 
 
 /// @brief 日志

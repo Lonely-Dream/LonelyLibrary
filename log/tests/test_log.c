@@ -223,27 +223,6 @@ static int TestLogSysErrorAfterIntermediateLog(void)
     return 0;
 }
 
-static int TestDeprecatedAliases(void)
-{
-    /* Smoke test: the legacy SetDebugLevel / GetDebugLevel / LOG_PRI_MAX /
-     * PRIORITY_NAMES symbols must still compile and behave as the new names.
-     * We disable -Wdeprecated-declarations locally so this file still builds
-     * under -Werror. */
-    InitLog("log_tests", LOG_INFO);
-
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-    SetDebugLevel(LOG_DEBUG);
-    EXPECT(GetDebugLevel() == LOG_DEBUG);
-#pragma GCC diagnostic pop
-
-    EXPECT(LOG_PRI_MAX == LOG_LEVEL_MAX);
-    EXPECT(PRIORITY_NAMES[0] == LOG_LEVEL_NAMES[0]);
-
-    DeinitLog();
-    return 0;
-}
-
 int main(void)
 {
     if (TestInitAndDefaultLevel())             return 1;
@@ -254,6 +233,5 @@ int main(void)
     if (TestLogMemoryHexTruncation())          return 1;
     if (TestLogPreservesErrno())               return 1;
     if (TestLogSysErrorAfterIntermediateLog()) return 1;
-    if (TestDeprecatedAliases())               return 1;
     return 0;
 }
