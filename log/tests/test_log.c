@@ -77,23 +77,23 @@ static long CaptureStdoutEnd(char* out_buf, size_t out_buf_size)
 static int TestInitAndDefaultLevel(void)
 {
     InitLog("log_tests", LOG_INFO);
-    EXPECT(GetDebugLevel() == LOG_INFO);
+    EXPECT(GetLogLevel() == LOG_INFO);
     DeinitLog();
     return 0;
 }
 
-static int TestSetDebugLevel(void)
+static int TestSetLogLevel(void)
 {
     InitLog("log_tests", LOG_INFO);
 
-    SetDebugLevel(LOG_DEBUG);
-    EXPECT(GetDebugLevel() == LOG_DEBUG);
+    SetLogLevel(LOG_DEBUG);
+    EXPECT(GetLogLevel() == LOG_DEBUG);
 
-    SetDebugLevel(-1);
-    EXPECT(GetDebugLevel() == LOG_EMERG);
+    SetLogLevel(-1);
+    EXPECT(GetLogLevel() == LOG_EMERG);
 
-    SetDebugLevel(LOG_PRIMASK + 1);
-    EXPECT(GetDebugLevel() == LOG_PRI_MAX);
+    SetLogLevel(LOG_PRIMASK + 1);
+    EXPECT(GetLogLevel() == LOG_LEVEL_MAX);
 
     DeinitLog();
     return 0;
@@ -102,7 +102,7 @@ static int TestSetDebugLevel(void)
 static int TestMemoryLogApis(void)
 {
     InitLog("log_tests", LOG_INFO);
-    SetDebugLevel(LOG_DEBUG);
+    SetLogLevel(LOG_DEBUG);
 
     uint8_t bytes[] = {0x01, 0x02, 0x41, 0x7f};
     const char text[] = "ab\ncd";
@@ -126,7 +126,7 @@ static int TestLogMacroFiltering(void)
     LOG(LOG_INFO, "should not appear\n");
     LOG(LOG_DEBUG, "should not appear\n");
     LOG(-1, "negative\n");
-    LOG(LOG_PRI_MAX + 1, "too big\n");
+    LOG(LOG_LEVEL_MAX + 1, "too big\n");
     long n = CaptureStdoutEnd(buf, sizeof(buf));
     EXPECT(n == 0);
 
@@ -194,7 +194,7 @@ static int TestLogPreservesErrno(void)
 
     /* Even when filtered out, errno must not be touched (the early-break
      * paths take care of this implicitly). */
-    SetDebugLevel(LOG_EMERG);
+    SetLogLevel(LOG_EMERG);
     errno = EAGAIN;
     LOG(LOG_DEBUG, "filtered\n");
     EXPECT(errno == EAGAIN);
@@ -223,15 +223,37 @@ static int TestLogSysErrorAfterIntermediateLog(void)
     return 0;
 }
 
+static int TestDeprecatedAliases(void)
+{
+    /* Smoke test: the legacy SetDebugLevel / GetDebugLevel / LOG_PRI_MAX /
+     * PRIORITY_NAMES symbols must still compile and behave as the new names.
+     * We disable -Wdeprecated-declarations locally so this file still builds
+     * under -Werror. */
+    InitLog("log_tests", LOG_INFO);
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+    SetDebugLevel(LOG_DEBUG);
+    EXPECT(GetDebugLevel() == LOG_DEBUG);
+#pragma GCC diagnostic pop
+
+    EXPECT(LOG_PRI_MAX == LOG_LEVEL_MAX);
+    EXPECT(PRIORITY_NAMES[0] == LOG_LEVEL_NAMES[0]);
+
+    DeinitLog();
+    return 0;
+}
+
 int main(void)
 {
     if (TestInitAndDefaultLevel())             return 1;
-    if (TestSetDebugLevel())                   return 1;
+    if (TestSetLogLevel())                     return 1;
     if (TestMemoryLogApis())                   return 1;
     if (TestLogMacroFiltering())               return 1;
     if (TestLogSysError())                     return 1;
     if (TestLogMemoryHexTruncation())          return 1;
     if (TestLogPreservesErrno())               return 1;
     if (TestLogSysErrorAfterIntermediateLog()) return 1;
+    if (TestDeprecatedAliases())               return 1;
     return 0;
 }

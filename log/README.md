@@ -143,23 +143,23 @@ cmake -S . -B build -DCMAKE_PREFIX_PATH=/your/install/prefix
 #include "log/log.h"
 
 // 初始化 / 反初始化
-void InitLog(const char* app_name, int debug_level);
+void InitLog(const char* app_name, int level);
 void DeinitLog(void);
 
 // 日志级别控制
-void SetDebugLevel(int debug_level);  // 越界值 clamp 到有效范围
-int  GetDebugLevel(void);
+void SetLogLevel(int level);   // 越界值 clamp 到 [0, LOG_LEVEL_MAX]
+int  GetLogLevel(void);
 
 // 日志宏
-LOG(pri, fmt, ...);                   // 分级日志输出
-LOG_SYS_ERROR(pri, fmt, ...);         // 附加 strerror(errno)
+LOG(level, fmt, ...);          // 分级日志输出
+LOG_SYS_ERROR(level, fmt, ...);// 附加 strerror(errno)
 
 // 内存转储
-void LogMemoryHex(int pri, const char* desc, const void* addr, size_t size);
-void LogMemoryStr(int pri, const char* desc, const void* addr, size_t size);
+void LogMemoryHex(int level, const char* desc, const void* addr, size_t size);
+void LogMemoryStr(int level, const char* desc, const void* addr, size_t size);
 ```
 
-日志优先级（数值越小越紧急）：
+日志级别（数值越小越紧急）：
 
 | 值 | 名称 | 宏 |
 |----|------|----|
@@ -171,6 +171,18 @@ void LogMemoryStr(int pri, const char* desc, const void* addr, size_t size);
 | 5 | NTC | `LOG_NOTICE` |
 | 6 | INF | `LOG_INFO` |
 | 7 | DBG | `LOG_DEBUG` |
+
+## 兼容性
+
+旧名仍可使用但已弃用，新代码请使用统一的 `level` 词汇：
+
+| 旧 | 新 |
+|----|----|
+| `SetDebugLevel` / `GetDebugLevel` | `SetLogLevel` / `GetLogLevel` |
+| `LOG_PRI_MAX` | `LOG_LEVEL_MAX` |
+| `PRIORITY_NAMES` | `LOG_LEVEL_NAMES` |
+
+旧符号在头文件里以 `static inline __attribute__((deprecated))` 包装或 `#define` 别名形式保留，使用旧名将产生 `-Wdeprecated-declarations` 警告。
 
 ## License
 

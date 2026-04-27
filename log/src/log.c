@@ -3,7 +3,7 @@
 #include <ctype.h>
 #include <stdatomic.h>
 
-const char* PRIORITY_NAMES[] = {
+const char* LOG_LEVEL_NAMES[] = {
     "EMG",
     "ALT",
     "CRT",
@@ -15,32 +15,31 @@ const char* PRIORITY_NAMES[] = {
 };
 
 _Static_assert(
-    sizeof(PRIORITY_NAMES) / sizeof(PRIORITY_NAMES[0]) == LOG_PRI_MAX + 1,
-    "PRIORITY_NAMES size must match LOG_PRI_MAX + 1");
+    sizeof(LOG_LEVEL_NAMES) / sizeof(LOG_LEVEL_NAMES[0]) == LOG_LEVEL_MAX + 1,
+    "LOG_LEVEL_NAMES size must match LOG_LEVEL_MAX + 1");
 
 static struct timespec g_start_ts;
 static atomic_flag     g_start_inited = ATOMIC_FLAG_INIT;
 
-/* Default to LOG_INFO so calls to GetDebugLevel() before InitLog() return a
+/* Default to LOG_INFO so calls to GetLogLevel() before InitLog() return a
  * sane value rather than reading an unspecified initial state. */
-static _Atomic int g_debug_level = ATOMIC_VAR_INIT(LOG_INFO);
+static _Atomic int g_log_level = ATOMIC_VAR_INIT(LOG_INFO);
 
-void SetDebugLevel(int debug_level)
+void SetLogLevel(int level)
 {
-    if(debug_level < 0) {
-        g_debug_level = LOG_EMERG;
-    } else if (debug_level > LOG_PRI_MAX) {
-        g_debug_level = LOG_PRI_MAX;
+    if (level < 0) {
+        g_log_level = LOG_EMERG;
+    } else if (level > LOG_LEVEL_MAX) {
+        g_log_level = LOG_LEVEL_MAX;
+    } else {
+        g_log_level = level;
     }
-    else{
-        g_debug_level = debug_level;
-    }
-    LOG(g_debug_level, "debug_level=%d[%s]\n", g_debug_level, PRIORITY_NAMES[g_debug_level]);
+    LOG(g_log_level, "log_level=%d[%s]\n", g_log_level, LOG_LEVEL_NAMES[g_log_level]);
 }
 
-int GetDebugLevel(void)
+int GetLogLevel(void)
 {
-    return g_debug_level;
+    return g_log_level;
 }
 
 const struct timespec* GetStartTimespec(void)
@@ -54,22 +53,23 @@ const struct timespec* GetStartTimespec(void)
 }
 
 /// @brief 打印一段内存区域到日志
-/// @param description 
-/// @param addr 
-/// @param size 
+/// @param level 日志级别
+/// @param description 描述前缀
+/// @param addr 内存起始地址
+/// @param size 字节数
 /// @example var1 00 11 ff 00\n
-void LogMemoryHex(int pri, const char* description, const void* addr, size_t size)
+void LogMemoryHex(int level, const char* description, const void* addr, size_t size)
 {
-    if (pri < 0) {
+    if (level < 0) {
         return;
     }
-    if (pri > g_debug_level){
+    if (level > g_log_level) {
         return;
     }
     const char* desc = (description != C_CPP_NULL) ? description : "";
 
     if ((addr == C_CPP_NULL) || (size == 0U)) {
-        LOG(pri, "%s<empty>\n", desc);
+        LOG(level, "%s<empty>\n", desc);
         return;
     }
 
@@ -96,21 +96,21 @@ void LogMemoryHex(int pri, const char* description, const void* addr, size_t siz
         }
     }
 
-    LOG(pri, "%s%s\n", line_buf, (i < size) ? "..." : "");
+    LOG(level, "%s%s\n", line_buf, (i < size) ? "..." : "");
 }
 
-void LogMemoryStr(int pri, const char* description, const void* addr, size_t size)
+void LogMemoryStr(int level, const char* description, const void* addr, size_t size)
 {
-    if (pri < 0) {
+    if (level < 0) {
         return;
     }
-    if (pri > g_debug_level){
+    if (level > g_log_level) {
         return;
     }
     const char* desc = (description != C_CPP_NULL) ? description : "";
 
     if ((addr == C_CPP_NULL) || (size == 0U)) {
-        LOG(pri, "%s<empty>\n", desc);
+        LOG(level, "%s<empty>\n", desc);
         return;
     }
 
@@ -127,20 +127,20 @@ void LogMemoryStr(int pri, const char* description, const void* addr, size_t siz
     }
     str_buf[max_copy] = '\0';
 
-    LOG(pri, "%s%s%s\n",
+    LOG(level, "%s%s%s\n",
         desc,
         str_buf,
         (size > max_copy) ? "..." : "");
 }
 
-void InitLog(const char* app_name, int debug_level)
+void InitLog(const char* app_name, int level)
 {
     (void)clock_gettime(CLOCK_MONOTONIC, &g_start_ts);
     /* Mark as initialised so the lazy path in GetStartTimespec() is a no-op. */
     (void)atomic_flag_test_and_set(&g_start_inited);
 
     openlog(app_name, LOG_PID, LOG_USER);
-    SetDebugLevel(debug_level);
+    SetLogLevel(level);
 }
 
 void DeinitLog(void)

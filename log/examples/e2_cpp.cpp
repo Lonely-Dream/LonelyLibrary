@@ -9,7 +9,7 @@ int main()
 {
     InitLog("CPP log test", LOG_INFO);
     LOG(LOG_INFO, "C++ example started\n");
-    SetDebugLevel(LOG_DEBUG);
+    SetLogLevel(LOG_DEBUG);
 
     // 使用 std::vector 演示 LogMemoryHex
     std::vector<uint8_t> raw_data = {0xDE, 0xAD, 0xBE, 0xEF, 0xCA, 0xFE, 0x00, 0xFF};

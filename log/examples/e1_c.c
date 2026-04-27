@@ -8,7 +8,7 @@ int main(void)
     InitLog("C log test", LOG_INFO);
 
     LOG(LOG_INFO, "example started\n");
-    SetDebugLevel(LOG_DEBUG);
+    SetLogLevel(LOG_DEBUG);
 
     uint8_t raw_data[24];
     for(size_t i = 0U; i < sizeof(raw_data); ++i) {
