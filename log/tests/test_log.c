@@ -12,14 +12,19 @@
 /* Helpers: redirect stdout to a temp file, capture, restore.          */
 /* ------------------------------------------------------------------ */
 
-static char g_capture_path[L_tmpnam];
+static char g_capture_path[] = "/tmp/log_tests_XXXXXX";
 static int  g_saved_stdout_fd = -1;
 
 static int CaptureStdoutBegin(void)
 {
-    if (tmpnam(g_capture_path) == NULL) {
+    /* mkstemp avoids the TOCTOU window of tmpnam and the linker warning. */
+    strcpy(g_capture_path, "/tmp/log_tests_XXXXXX");
+    int fd = mkstemp(g_capture_path);
+    if (fd < 0) {
         return -1;
     }
+    close(fd);
+
     fflush(stdout);
     g_saved_stdout_fd = dup(fileno(stdout));
     if (g_saved_stdout_fd < 0) {
@@ -177,13 +182,56 @@ static int TestLogMemoryHexTruncation(void)
     return 0;
 }
 
+static int TestLogPreservesErrno(void)
+{
+    /* LOG must not leak any errno changes from the internal printf/syslog
+     * calls back to the caller. */
+    InitLog("log_tests", LOG_DEBUG);
+
+    errno = EINVAL;
+    LOG(LOG_INFO, "noisy\n");
+    EXPECT(errno == EINVAL);
+
+    /* Even when filtered out, errno must not be touched (the early-break
+     * paths take care of this implicitly). */
+    SetDebugLevel(LOG_EMERG);
+    errno = EAGAIN;
+    LOG(LOG_DEBUG, "filtered\n");
+    EXPECT(errno == EAGAIN);
+
+    DeinitLog();
+    return 0;
+}
+
+static int TestLogSysErrorAfterIntermediateLog(void)
+{
+    /* Regression: a LOG(...) between the syscall and LOG_SYS_ERROR(...) used
+     * to overwrite errno via internal printf, which made LOG_SYS_ERROR print
+     * the wrong strerror. After the fix, errno is preserved. */
+    InitLog("log_tests", LOG_DEBUG);
+    char buf[2048];
+
+    EXPECT(CaptureStdoutBegin() == 0);
+    errno = EINVAL;
+    LOG(LOG_INFO, "intervening\n");
+    LOG_SYS_ERROR(LOG_ERR, "after intervening\n");
+    long n = CaptureStdoutEnd(buf, sizeof(buf));
+    EXPECT(n > 0);
+    EXPECT(strstr(buf, strerror(EINVAL)) != NULL);
+
+    DeinitLog();
+    return 0;
+}
+
 int main(void)
 {
-    if (TestInitAndDefaultLevel())     return 1;
-    if (TestSetDebugLevel())           return 1;
-    if (TestMemoryLogApis())           return 1;
-    if (TestLogMacroFiltering())       return 1;
-    if (TestLogSysError())             return 1;
-    if (TestLogMemoryHexTruncation())  return 1;
+    if (TestInitAndDefaultLevel())             return 1;
+    if (TestSetDebugLevel())                   return 1;
+    if (TestMemoryLogApis())                   return 1;
+    if (TestLogMacroFiltering())               return 1;
+    if (TestLogSysError())                     return 1;
+    if (TestLogMemoryHexTruncation())          return 1;
+    if (TestLogPreservesErrno())               return 1;
+    if (TestLogSysErrorAfterIntermediateLog()) return 1;
     return 0;
 }

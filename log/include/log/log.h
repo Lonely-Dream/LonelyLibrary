@@ -37,6 +37,8 @@
 
 #define LOG_MEM_BUF_SIZE (1024)
 #define LOG_PRI_MAX LOG_PRIMASK
+/* Preferred name; LOG_PRI_MAX is kept for backward compatibility. */
+#define LOG_LEVEL_MAX LOG_PRI_MAX
 
 #ifdef __cplusplus
 extern "C" {
@@ -64,11 +66,14 @@ extern "C" {
 
 
 /// @brief 日志
+/// @note 宏会保存并恢复 errno，避免内部的 printf/snprintf/syslog 等
+///       污染调用者的 errno（典型场景：紧随系统调用之后的 LOG）。
 #define LOG(pri,fmt,...) \
 do{ \
     if ((pri) < 0) { break; } \
     if ((pri) > LOG_PRI_MAX) { break; } \
     if ((pri) > GetDebugLevel()) { break; } \
+    int _log_saved_errno = errno; \
     struct timespec _log_ts; \
     struct tm _log_tm; \
     (void)clock_gettime(CLOCK_REALTIME, &_log_ts); \
@@ -93,11 +98,17 @@ do{ \
         ##__VA_ARGS__ \
     ); \
     syslog((pri), "[+%ld.%06ld][%s:%d] " fmt, _log_ts.tv_sec, _log_usec, _log_fname, __LINE__, ##__VA_ARGS__); \
+    errno = _log_saved_errno; \
 } while (C_CPP_FALSE)
 
 /// @brief 打印 strerror 的日志
-/// @note 调用库接口错误后使用，用于代替perror
-#define LOG_SYS_ERROR(pri,fmt,...) LOG((pri), "[%s]" fmt, strerror(errno), ##__VA_ARGS__)
+/// @note 调用库接口错误后使用，用于代替 perror。
+///       会先快照 errno 再交给 LOG，避免在 printf 与 syslog 之间被覆盖。
+#define LOG_SYS_ERROR(pri,fmt,...) \
+do{ \
+    int _log_sys_errno = errno; \
+    LOG((pri), "[%s]" fmt, strerror(_log_sys_errno), ##__VA_ARGS__); \
+} while (C_CPP_FALSE)
 
 #ifdef __cplusplus
 }

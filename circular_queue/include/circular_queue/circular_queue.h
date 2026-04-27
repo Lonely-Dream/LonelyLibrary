@@ -128,6 +128,7 @@ static inline void CircularQueuePush(CircularQueue* cq, const CQ_ITEM_TYPE* item
 /// @param cq 循环队列指针
 /// @return 指向新插入位置的指针；调用者负责立即写入有效内容
 /// @note **覆盖语义**：如果队列已满，会覆盖队首元素，head 向后移动一位。
+/// @warning 调用即消费一个槽位（tail 已前移），无法回滚；若不打算写入，请勿调用。
 static inline CQ_ITEM_TYPE* CircularQueuePushByPointer(CircularQueue* cq)
 {
     CQ_ITEM_TYPE* p = cq->data + cq->tail;

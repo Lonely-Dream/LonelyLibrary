@@ -14,7 +14,12 @@ const char* PRIORITY_NAMES[] = {
     "DBG"
 };
 
+_Static_assert(
+    sizeof(PRIORITY_NAMES) / sizeof(PRIORITY_NAMES[0]) == LOG_PRI_MAX + 1,
+    "PRIORITY_NAMES size must match LOG_PRI_MAX + 1");
+
 static struct timespec g_start_ts;
+static atomic_flag     g_start_inited = ATOMIC_FLAG_INIT;
 
 /* Default to LOG_INFO so calls to GetDebugLevel() before InitLog() return a
  * sane value rather than reading an unspecified initial state. */
@@ -40,6 +45,11 @@ int GetDebugLevel(void)
 
 const struct timespec* GetStartTimespec(void)
 {
+    /* Lazy init: if user calls LOG(...) before InitLog(), still get a sane
+     * monotonic origin instead of "+huge_number" timestamps. */
+    if (!atomic_flag_test_and_set(&g_start_inited)) {
+        (void)clock_gettime(CLOCK_MONOTONIC, &g_start_ts);
+    }
     return &g_start_ts;
 }
 
@@ -126,6 +136,8 @@ void LogMemoryStr(int pri, const char* description, const void* addr, size_t siz
 void InitLog(const char* app_name, int debug_level)
 {
     (void)clock_gettime(CLOCK_MONOTONIC, &g_start_ts);
+    /* Mark as initialised so the lazy path in GetStartTimespec() is a no-op. */
+    (void)atomic_flag_test_and_set(&g_start_inited);
 
     openlog(app_name, LOG_PID, LOG_USER);
     SetDebugLevel(debug_level);
@@ -134,4 +146,6 @@ void InitLog(const char* app_name, int debug_level)
 void DeinitLog(void)
 {
     closelog();
+    /* Allow a fresh InitLog() to re-establish the monotonic origin. */
+    atomic_flag_clear(&g_start_inited);
 }

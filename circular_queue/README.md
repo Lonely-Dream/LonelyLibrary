@@ -11,6 +11,10 @@
 - 全部 API 为 `static inline`，可被编译器内联
 
 > 注意：本模块不提供线程安全保护，多线程访问需自行加锁；元素类型 `CQ_ITEM_TYPE` 是按值 `memcpy` 传递的 POD。
+>
+> `CircularQueue` 对象按 `CQ_MAX_SIZE * sizeof(CQ_ITEM_TYPE) + 8` 字节占用存储；默认配置下约 4 KB，大容量时建议使用 `static` 或堆分配，避免栈帧爆炸。
+>
+> 多个翻译单元（TU）同时 `#include` 本头文件时，必须保证 `CQ_MAX_SIZE` / `CQ_ITEM_TYPE` 在每个 TU 完全一致，否则会触发 ODR 风险。
 
 ## 项目结构
 
@@ -73,7 +77,7 @@ while (!CircularQueueIsEmpty(&cq)) {
 | `CircularQueueHead(cq)` | 队首元素指针；空队列返回 `NULL` |
 | `CircularQueueTail(cq)` | 队尾元素指针；空队列返回 `NULL` |
 | `CircularQueuePush(cq, item)` | 入队；`item==NULL` 时无操作；满时覆盖最旧元素 |
-| `CircularQueuePushByPointer(cq)` | 入队并返回新槽指针，便于原地构造；满时覆盖最旧元素 |
+| `CircularQueuePushByPointer(cq)` | 入队并返回新槽指针，便于原地构造；**调用即消费一个槽位**，满时覆盖最旧元素 |
 | `CircularQueuePop(cq)` | 出队；空队列时无操作 |
 
 ## 构建与测试
@@ -128,6 +132,20 @@ cmake --build /path/to/circular_queue/build --target install
 find_package(circular_queue 1.0 REQUIRED)
 target_link_libraries(my_app PRIVATE circular_queue::circular_queue)
 ```
+
+## 自定义容量与元素类型
+
+由于本库是 `INTERFACE` 库，配置宏需通过 `target_compile_definitions` 注入到**使用者**目标上：
+
+```cmake
+target_link_libraries(my_app PRIVATE circular_queue::circular_queue)
+target_compile_definitions(my_app PRIVATE
+    CQ_MAX_SIZE=64           # 必须是 2 的整数幂
+    CQ_ITEM_TYPE=my_item_t   # 需为可 memcpy 的 POD
+)
+```
+
+> 同一构建中所有引用本头文件的源文件都必须使用相同的 `CQ_MAX_SIZE` / `CQ_ITEM_TYPE`，否则 `struct CircularQueue` 的尺寸/布局会因 TU 而异，违反 ODR。
 
 ## License
 

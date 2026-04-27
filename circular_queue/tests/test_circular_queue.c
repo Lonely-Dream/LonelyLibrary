@@ -158,8 +158,42 @@ static int TestPushByPointer(void)
     return 0;
 }
 
-static int TestLongFifoOrdering(void)
+static int TestLengthAcrossWrap(void)
 {
+    /* Drive the queue into a state where head > tail (the indices wrap),
+     * exercising the (tail - head + CQ_MAX_SIZE) & mask branch of Length(). */
+    CircularQueue cq;
+    CircularQueueInit(&cq);
+
+    /* CQ_MAX_SIZE = 8, capacity = 7. Push 8 ints -> overwrite once.
+     * After 8 pushes: tail = 0, head = 1 (overwrite advanced it once). */
+    for (int i = 0; i < (int)CQ_MAX_SIZE; ++i) {
+        CircularQueuePush(&cq, &i);
+    }
+    EXPECT(cq.tail == 0);
+    EXPECT(cq.head == 1);
+    EXPECT(CircularQueueLength(&cq) == CAPACITY);
+
+    /* Pop 3 -> head = 4, tail = 0. Now head > tail. */
+    CircularQueuePop(&cq);
+    CircularQueuePop(&cq);
+    CircularQueuePop(&cq);
+    EXPECT(cq.head == 4);
+    EXPECT(cq.tail == 0);
+    EXPECT(CircularQueueLength(&cq) == 4);
+
+    /* Push 2 more -> head = 4, tail = 2. Still head > tail; expect Length=6. */
+    int v1 = 100, v2 = 200;
+    CircularQueuePush(&cq, &v1);
+    CircularQueuePush(&cq, &v2);
+    EXPECT(cq.head == 4);
+    EXPECT(cq.tail == 2);
+    EXPECT(CircularQueueLength(&cq) == 6);
+    EXPECT(*CircularQueueTail(&cq) == 200);
+    return 0;
+}
+
+static int TestLongFifoOrdering(void){
     /* Repeatedly push then pop chunks; verify FIFO order across many wraps
      * without ever filling the queue (so no overwrite happens). */
     CircularQueue cq;
@@ -199,6 +233,7 @@ int main(void)
     if (TestPopOnEmptyIsSafe())   return 1;
     if (TestPushNullIsNoop())     return 1;
     if (TestPushByPointer())      return 1;
+    if (TestLengthAcrossWrap())   return 1;
     if (TestLongFifoOrdering())   return 1;
     return 0;
 }
