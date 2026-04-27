@@ -65,7 +65,7 @@ extern "C" {
 
     void DeinitLog(void);
 
-    /// @brief 各级别名字表（"EMG","ALT",...,"DBG"），下标即级别值
+    /// @brief 各级别名字表
     extern const char* LOG_LEVEL_NAMES[];
 
     const struct timespec* GetStartTimespec(void);
