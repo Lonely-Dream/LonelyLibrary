@@ -40,6 +40,10 @@
 #error "CQ_MAX_SIZE must be a power of 2!"
 #endif
 
+#if (CQ_MAX_SIZE < 2)
+#error "CQ_MAX_SIZE must be at least 2 (effective capacity is CQ_MAX_SIZE - 1)!"
+#endif
+
 struct CircularQueue {
     CQ_ITEM_TYPE data[CQ_MAX_SIZE];
     int head;
