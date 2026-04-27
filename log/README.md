@@ -9,7 +9,7 @@
 - 自动附加时间戳、运行时长、源文件名和行号
 - 内存十六进制/字符串转储（`LogMemoryHex` / `LogMemoryStr`）
 - `LOG_SYS_ERROR` 自动附加 `strerror(errno)`
-- 线程安全的日志级别控制（atomic）
+- 日志级别使用 `_Atomic int`，跨线程读写安全；输出本身（stdout / syslog）的并发性由各自实现决定
 - 同时输出到 stdout 和 syslog
 
 ## 项目结构
@@ -33,6 +33,8 @@
 ```
 
 ## 构建
+
+可在 `log/` 目录内独立构建，也可通过仓库根的 [umbrella CMakeLists](../README.md) 一并构建。
 
 ```bash
 cmake -S . -B build

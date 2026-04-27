@@ -16,7 +16,9 @@ const char* PRIORITY_NAMES[] = {
 
 static struct timespec g_start_ts;
 
-static _Atomic int g_debug_level;
+/* Default to LOG_INFO so calls to GetDebugLevel() before InitLog() return a
+ * sane value rather than reading an unspecified initial state. */
+static _Atomic int g_debug_level = ATOMIC_VAR_INIT(LOG_INFO);
 
 void SetDebugLevel(int debug_level)
 {
