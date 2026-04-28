@@ -76,7 +76,7 @@ void LogMemoryHex(int level, const char* description, const void* addr, size_t s
     char line_buf[LOG_MEM_BUF_SIZE];
     size_t pos = 0U;
 
-    pos = (size_t)snprintf(line_buf, sizeof(line_buf), "%s", desc);
+    pos = (size_t)snprintf(&line_buf[0], sizeof(line_buf), "%s", desc);
     if (pos >= sizeof(line_buf)) {
         pos = sizeof(line_buf) - 1U;
     }
@@ -95,7 +95,7 @@ void LogMemoryHex(int level, const char* description, const void* addr, size_t s
         }
     }
 
-    LOG(level, "%s%s\n", line_buf, (i < size) ? "..." : "");
+    LOG(level, "%s%s\n", &line_buf[0], (i < size) ? "..." : "");
 }
 
 void LogMemoryStr(int level, const char* description, const void* addr, size_t size)
@@ -128,7 +128,7 @@ void LogMemoryStr(int level, const char* description, const void* addr, size_t s
 
     LOG(level, "%s%s%s\n",
         desc,
-        str_buf,
+        &str_buf[0],
         (size > max_copy) ? "..." : "");
 }
 
