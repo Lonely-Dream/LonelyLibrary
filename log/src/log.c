@@ -15,7 +15,7 @@ const char* LOG_LEVEL_NAMES[] = {
 };
 
 _Static_assert(
-    sizeof(LOG_LEVEL_NAMES) / sizeof(LOG_LEVEL_NAMES[0]) == LOG_LEVEL_MAX + 1,
+    (sizeof(LOG_LEVEL_NAMES) / sizeof(LOG_LEVEL_NAMES[0])) == ((unsigned int)LOG_LEVEL_MAX + 1u),
     "LOG_LEVEL_NAMES size must match LOG_LEVEL_MAX + 1");
 
 static struct timespec g_start_ts;
