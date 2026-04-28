@@ -19,22 +19,21 @@ _Static_assert(
     "LOG_LEVEL_NAMES size must match LOG_LEVEL_MAX + 1");
 
 static struct timespec g_start_ts;
-static atomic_flag     g_start_inited = ATOMIC_FLAG_INIT;
-
-/* Default to LOG_INFO so calls to GetLogLevel() before InitLog() return a
- * sane value rather than reading an unspecified initial state. */
-static _Atomic int g_log_level = ATOMIC_VAR_INIT(LOG_INFO);
+static atomic_flag g_start_inited = ATOMIC_FLAG_INIT;
+static _Atomic int g_log_level = LOG_INFO;
 
 void SetLogLevel(int level)
 {
+    int local_log_level;
     if (level < 0) {
-        g_log_level = LOG_EMERG;
+        local_log_level = LOG_EMERG;
     } else if (level > LOG_LEVEL_MAX) {
-        g_log_level = LOG_LEVEL_MAX;
+        local_log_level = LOG_LEVEL_MAX;
     } else {
-        g_log_level = level;
+        local_log_level = level;
     }
-    LOG(g_log_level, "log_level=%d[%s]\n", g_log_level, LOG_LEVEL_NAMES[g_log_level]);
+    g_log_level = local_log_level;
+    LOG(local_log_level, "log_level=%d[%s]\n", local_log_level, LOG_LEVEL_NAMES[local_log_level]);
 }
 
 int GetLogLevel(void)
@@ -139,7 +138,9 @@ void InitLog(const char* app_name, int level)
     /* Mark as initialised so the lazy path in GetStartTimespec() is a no-op. */
     (void)atomic_flag_test_and_set(&g_start_inited);
 
-    openlog(app_name, LOG_PID, LOG_USER);
+    // LOG_USER 不满足 MISRAC2025-RULE_10_1-e
+    // [MISRAC2025-RULE_10_1-e] 运算符 '<<' 的左操作数本质为有符号类型: signed char
+    openlog(app_name, LOG_PID, 8);
     SetLogLevel(level);
 }
 

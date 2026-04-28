@@ -1,7 +1,7 @@
 #ifndef LOG_LOG_H_
 #define LOG_LOG_H_
 
-#define LOG_VERSION_MAJOR (1)
+#define LOG_VERSION_MAJOR (2)
 #define LOG_VERSION_MINOR (0)
 #define LOG_VERSION_PATCH (0)
 
@@ -76,14 +76,12 @@ extern "C" {
 
 
 /// @brief 日志
-/// @note 宏会保存并恢复 errno，避免内部的 printf/snprintf/syslog 等
-///       污染调用者的 errno（典型场景：紧随系统调用之后的 LOG）。
+/// @note 宏会影响 errno 建议对于系统调用失败时使用 LOG_SYS_ERROR 来代替 LOG
 #define LOG(level,fmt,...) \
 do{ \
     if ((level) < 0) { break; } \
     if ((level) > LOG_LEVEL_MAX) { break; } \
     if ((level) > GetLogLevel()) { break; } \
-    int log_saved_errno = errno; \
     struct timespec log_ts; \
     struct tm log_tm; \
     (void)clock_gettime(CLOCK_REALTIME, &log_ts); \
@@ -93,7 +91,7 @@ do{ \
         log_tm.tm_year + 1900, log_tm.tm_mon + 1, log_tm.tm_mday, \
         log_tm.tm_hour, log_tm.tm_min, log_tm.tm_sec, log_ts.tv_nsec / 1000); \
     const char* log_fname = strrchr(__FILE__, DIR_SEPARATOR); \
-    log_fname = (log_fname!=C_CPP_NULL) ? log_fname + 1 : __FILE__; \
+    log_fname = (log_fname!=C_CPP_NULL) ? (log_fname + 1) : __FILE__; \
     const struct timespec* log_start = GetStartTimespec(); \
     (void)clock_gettime(CLOCK_MONOTONIC, &log_ts); \
     log_ts.tv_sec -= log_start->tv_sec; \
@@ -108,7 +106,6 @@ do{ \
         ##__VA_ARGS__ \
     ); \
     syslog((level), "[+%ld.%06ld][%s:%d] " fmt, log_ts.tv_sec, log_usec, log_fname, __LINE__, ##__VA_ARGS__); \
-    errno = log_saved_errno; \
 } while (C_CPP_FALSE)
 
 /// @brief 日志
@@ -117,11 +114,10 @@ do{ \
 
 /// @brief 打印 strerror 的日志
 /// @note 调用库接口错误后使用，用于代替 perror。
-///       会先快照 errno 再交给 LOG，避免在 printf 与 syslog 之间被覆盖。
 #define LOG_SYS_ERROR(level,fmt,...) \
 do{ \
-    int _log_sys_errno = errno; \
-    LOG((level), "[%s]" fmt, strerror(_log_sys_errno), ##__VA_ARGS__); \
+    int log_sys_errno = errno; \
+    LOG((level), "[%s]" fmt, strerror(log_sys_errno), ##__VA_ARGS__); \
 } while (C_CPP_FALSE)
 
 /// @brief 打印 strerror 的日志
