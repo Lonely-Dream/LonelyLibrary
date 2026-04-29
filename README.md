@@ -50,4 +50,4 @@ ctest --test-dir build_log --output-on-failure
 
 ## License
 
-MIT，详见 [LICENSE](LICENSE)。
+Apache-2.0，详见 [LICENSE](LICENSE)。

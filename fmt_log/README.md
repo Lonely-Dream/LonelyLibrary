@@ -89,7 +89,7 @@ set(CMAKE_CXX_STANDARD 17)
 include(FetchContent)
 FetchContent_Declare(
     fmt_log
-    GIT_REPOSITORY https://github.com/your-username/LonelyLibrary.git  # 替换为实际仓库地址
+    GIT_REPOSITORY https://github.com/Lonely-Dream/LonelyLibrary.git  
     GIT_TAG        v1.0.0
     SOURCE_SUBDIR  fmt_log
 )
@@ -102,7 +102,7 @@ target_link_libraries(my_app PRIVATE fmt_log::fmt_log)
 ### 方式二：add_subdirectory（git submodule）
 
 ```bash
-git submodule add https://github.com/your-username/LonelyLibrary.git third_party/LonelyLibrary
+git submodule add https://github.com/Lonely-Dream/LonelyLibrary.git third_party/LonelyLibrary
 ```
 
 ```cmake

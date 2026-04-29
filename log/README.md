@@ -83,7 +83,7 @@ project(my_app LANGUAGES C CXX)
 include(FetchContent)
 FetchContent_Declare(
     log
-    GIT_REPOSITORY https://github.com/your-username/log.git  # 替换为实际仓库地址
+    GIT_REPOSITORY https://github.com/Lonely-Dream/LonelyLibrary.git  
     GIT_TAG        v1.0.0
 )
 FetchContent_MakeAvailable(log)
@@ -97,7 +97,7 @@ target_link_libraries(my_app PRIVATE log::log)
 将本仓库作为子模块添加到你的项目中：
 
 ```bash
-git submodule add https://github.com/your-username/log.git third_party/log
+git submodule add https://github.com/Lonely-Dream/LonelyLibrary.git third_party/log
 ```
 
 ```cmake
@@ -174,4 +174,4 @@ void LogMemoryStr(int level, const char* desc, const void* addr, size_t size);
 
 ## License
 
-MIT
+Apache-2.0

@@ -105,7 +105,7 @@ CMake 链接目标：`circular_queue::circular_queue`（`INTERFACE` 库，仅传
 include(FetchContent)
 FetchContent_Declare(
     circular_queue
-    GIT_REPOSITORY https://github.com/your-username/LonelyLibrary.git
+    GIT_REPOSITORY https://github.com/Lonely-Dream/LonelyLibrary.git
     GIT_TAG        v1.0.0
     SOURCE_SUBDIR  circular_queue
 )
@@ -149,4 +149,4 @@ target_compile_definitions(my_app PRIVATE
 
 ## License
 
-MIT
+Apache-2.0
