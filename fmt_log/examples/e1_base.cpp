@@ -45,22 +45,29 @@ int main()
 
     // 演示各级别
     LOG(Level::Err, "error level log, code={}", 42);
-    LOG(Level::Warning, "warning level log");
+    LOG(Level::Warning, "warning level log {} {} {}",
+        static_cast<uint8_t>(42), sizeof(int), static_cast<size_t>(42));
     LOG(Level::Notice, "notice level log {}", Test::AAA::Color::Red);
     LOG(Level::Info, "info level log, user={} id={:#x}", "alice", 0xCAFEU);
     LOG(Level::Debug, "debug level log, pi~={:.3f}", 3.14159);
+
+    LOG(Level::Info, "test vector: {}", fmt::join(std::vector{ 1,2,3 }, ","));
+    LOG(Level::Info, "test native array: {:02X}", fmt::join({ 0xA, 0xB, 0xC }, ","));
+    uint8_t buffer[]{ 0xA, 0xB, 0xC };
+    LOG(Level::Info, "test native array: {:02X}", fmt::join(buffer, " "));
+    std::string_view sv1 = "prefix-data-suffix";
+    std::string_view sv2 = sv1.substr(7, 4);
+    LOG(Level::Info, "test string_view: {}", sv1);
+    LOG(Level::Info, "test string_view: {}", sv2);
 
     // 内存 dump
     std::vector<std::uint8_t> raw_data = {0xDE, 0xAD, 0xBE, 0xEF, 0xCA, 0xFE, 0x00, 0xFF};
     fmt_log::LogMemoryHex(Level::Info, "vector data: ", raw_data.data(),
                           raw_data.size());
 
-    LOG(Level::Info, "test vector range:{:02X}", fmt::join(raw_data, ","));
-
     std::string message = "Hello from C++!";
     fmt_log::LogMemoryStr(Level::Info, "string data: ", message.c_str(),
                           message.size());
-    LOG(Level::Info, "test string range:{}", fmt::join(message, ","));
 
     // 系统错误
     (void)read(-1, nullptr, 0);
