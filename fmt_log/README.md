@@ -59,6 +59,17 @@ ctest --test-dir build --output-on-failure
 |------|--------|------|
 | `BUILD_EXAMPLES` | `ON` | 构建示例程序 |
 | `BUILD_TESTS` | `OFF` | 构建并注册测试 |
+| `FMT_LOG_BUILD_SHARED` | `${BUILD_SHARED_LIBS}` | 将 `fmt_log` 构建为共享库（`libfmt_log.so`，带 SOVERSION）。默认跟随全局 `BUILD_SHARED_LIBS`，未设置即为 `OFF`，行为与历史版本一致 |
+
+构建为共享库（Linux）：
+
+```bash
+cmake -S . -B build -DFMT_LOG_BUILD_SHARED=ON
+cmake --build build
+# 产物：build/libfmt_log.so -> libfmt_log.so.1 -> libfmt_log.so.1.0.0
+```
+
+> 共享库构建当前仅在 Linux 验证。vendored 的 fmt 仍以静态形式 + `-fPIC` 链入 `libfmt_log.so`，下游运行时只需 `libfmt_log.so` 一个动态库。如未来需要支持 Windows DLL，需引入 `FMT_LOG_API` 导出宏。
 
 仓库已内置 `fmt 12.1.0` 源码到 `third_party/fmt/`，构建不依赖网络；`cmake --install` 会同时把 fmt 安装到目标前缀，方便下游 `find_package(fmt)` 直接命中。
 

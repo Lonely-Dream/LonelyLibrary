@@ -8,6 +8,13 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(BUILD_TESTS    "Build tests"         OFF)
 option(BUILD_EXAMPLES "Build examples"      ON)
+option(FMT_LOG_BUILD_SHARED "Build fmt_log as a shared library" ${BUILD_SHARED_LIBS})
+
+# When fmt_log is built as SHARED, the vendored fmt (static) must be PIC so it
+# can be linked into libfmt_log.so.
+if(FMT_LOG_BUILD_SHARED)
+    set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif()
 
 set(FMT_DOC OFF CACHE BOOL "Disable fmt docs" FORCE)
 set(FMT_FUZZ OFF CACHE BOOL "Disable fmt fuzz targets" FORCE)
@@ -25,10 +32,26 @@ endif()
 add_subdirectory(third_party/fmt)
 
 
-add_library(${PROJECT_NAME} STATIC
+if(FMT_LOG_BUILD_SHARED)
+    set(_fmt_log_lib_type SHARED)
+else()
+    set(_fmt_log_lib_type STATIC)
+endif()
+
+add_library(${PROJECT_NAME} ${_fmt_log_lib_type}
     src/fmt_log.cpp
 )
 add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
+
+set_target_properties(${PROJECT_NAME} PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+)
+if(FMT_LOG_BUILD_SHARED)
+    set_target_properties(${PROJECT_NAME} PROPERTIES
+        VERSION   ${PROJECT_VERSION}
+        SOVERSION ${PROJECT_VERSION_MAJOR}
+    )
+endif()
 
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Werror)
 target_link_libraries(${PROJECT_NAME} PRIVATE pthread)
