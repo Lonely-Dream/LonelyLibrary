@@ -60,7 +60,7 @@ ctest --test-dir build --output-on-failure
 | `BUILD_EXAMPLES` | `ON` | 构建示例程序 |
 | `BUILD_TESTS` | `OFF` | 构建并注册测试 |
 
-依赖通过 `FetchContent` 拉取 `fmt 12.1.0`，无需手动安装；`cmake --install` 会同时把 fmt 安装到目标前缀，方便下游 `find_package(fmt)` 直接命中。
+仓库已内置 `fmt 12.1.0` 源码到 `third_party/fmt/`，构建不依赖网络；`cmake --install` 会同时把 fmt 安装到目标前缀，方便下游 `find_package(fmt)` 直接命中。
 
 ```bash
 # 安装到指定目录
@@ -144,7 +144,11 @@ target_link_libraries(my_app PRIVATE fmt_log::fmt_log)
 cmake -S . -B build -DCMAKE_PREFIX_PATH=/your/install/prefix
 ```
 
-> 提示：`fmt_log` 的 `Config.cmake` 通过 `find_dependency(fmt)` 解析 PUBLIC 依赖；上一步 `cmake --install` 会自动把 FetchContent 拉来的 fmt 安装到同一前缀，因此通常无需额外手装 fmt。如果系统已存在 fmt，请确保 `CMAKE_PREFIX_PATH` 指向期望版本，避免冲突。
+> 提示：`fmt_log` 的 `Config.cmake` 通过 `find_dependency(fmt)` 解析 PUBLIC 依赖；上一步 `cmake --install` 会自动把仓库内置的 fmt 一并安装到同一前缀，因此通常无需额外手装 fmt。如果系统已存在 fmt，请确保 `CMAKE_PREFIX_PATH` 指向期望版本，避免冲突。
+
+## 第三方依赖
+
+`fmt_log` 当前 vendor 了 `fmt 12.1.0`，源码位于 `third_party/fmt/`，版本记录见 `third_party/fmt/VERSION.txt`。升级时可在联网环境准备目标版本源码后覆盖该目录，再更新版本记录。
 
 ## API 速览
 

@@ -9,18 +9,20 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(BUILD_TESTS    "Build tests"         OFF)
 option(BUILD_EXAMPLES "Build examples"      ON)
 
-
-include(FetchContent)
+set(FMT_DOC OFF CACHE BOOL "Disable fmt docs" FORCE)
+set(FMT_FUZZ OFF CACHE BOOL "Disable fmt fuzz targets" FORCE)
+set(FMT_CUDA_TEST OFF CACHE BOOL "Disable fmt CUDA tests" FORCE)
+set(FMT_TEST OFF CACHE BOOL "Disable fmt tests" FORCE)
 
 # Ensure fmt's own install rules are emitted; otherwise install(EXPORT
 # fmt_logTargets) fails because fmt::fmt is referenced but not in any export.
 set(FMT_INSTALL ON CACHE BOOL "Generate fmt install target" FORCE)
 
-FetchContent_Declare(
-  fmt
-  GIT_REPOSITORY https://github.com/fmtlib/fmt
-  GIT_TAG        12.1.0)
-FetchContent_MakeAvailable(fmt)
+if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/third_party/fmt/CMakeLists.txt")
+        message(FATAL_ERROR "Vendored fmt sources not found at fmt_log/third_party/fmt")
+endif()
+
+add_subdirectory(third_party/fmt)
 
 
 add_library(${PROJECT_NAME} STATIC
