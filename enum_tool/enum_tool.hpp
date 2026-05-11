@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <string_view>
 #include <type_traits>
 
@@ -43,55 +44,96 @@ constexpr std::string_view GetEnumValueShortName()
     return enum_value_full_name.substr(start_pos);
 }
 
-template<typename EnumType, typename T, T value>
-constexpr bool IsValidEnum()
-{
-    constexpr auto name = GetEnumValueFullName<EnumType, static_cast<EnumType>(value)>();
-    return !name.empty() && name[0] != '(';
-}
-
 template<
     typename EnumType,
     EnumType default_value,
     typename BaseType = std::underlying_type_t<EnumType>,
-    BaseType min = 0, BaseType max = 255
+    BaseType min = static_cast<BaseType>(0),
+    BaseType max = static_cast<BaseType>(255)
 >
 struct EnumInfo {
     static_assert(std::is_enum_v<EnumType>, "EnumInfo requires an enum type");
     static_assert(std::is_integral_v<BaseType>, "BaseType must be an integral type");
     static_assert(min <= max, "EnumInfo requires min <= max");
 
+    static constexpr bool IsValid(BaseType data)
+    {
+        if (IsOutOfRange(data)) {
+            return false;
+        }
+        const std::size_t idx = ToIndex(data);
+        return kIsValid[idx];
+    }
+
     static constexpr std::string_view ToString(EnumType value)
     {
         const BaseType raw = static_cast<BaseType>(value);
-        if (raw < min || raw > max) {
-            return "<unknown>";
+        if (IsOutOfRange(raw)) {
+            return kUnknownName;
         }
-        const std::size_t idx = static_cast<std::size_t>(raw - min);
-        return kIsValid[idx] ? kNames[idx] : "<unknown>";
+        const std::size_t idx = ToIndex(raw);
+        return kIsValid[idx] ? kNames[idx] : kUnknownName;
     }
 
     static constexpr EnumType FromUnderlying(BaseType data)
     {
-        if (data < min || data > max) {
+        if (IsOutOfRange(data)) {
             return default_value;
         }
-        const std::size_t idx = static_cast<std::size_t>(data - min);
+        const std::size_t idx = ToIndex(data);
         if (!kIsValid[idx]) {
             return default_value;
         }
         return static_cast<EnumType>(data);
     }
+
+    static constexpr BaseType ToUnderlying(EnumType value)
+    {
+        return static_cast<BaseType>(value);
+    }
 private:
-    static constexpr std::size_t kCount = static_cast<std::size_t>(max - min + 1);
+    using CompareType = std::conditional_t<std::is_signed_v<BaseType>, std::intmax_t, std::uintmax_t>;
+    static constexpr std::string_view kUnknownName{ "<unknown>" };
+
+    static constexpr CompareType ToCompare(BaseType value)
+    {
+        return static_cast<CompareType>(value);
+    }
+
+    static constexpr bool IsOutOfRange(BaseType value)
+    {
+        const CompareType current = ToCompare(value);
+        return (current < ToCompare(min)) || (current > ToCompare(max));
+    }
+
+    static constexpr std::size_t ToIndex(BaseType value)
+    {
+        return static_cast<std::size_t>(ToCompare(value) - ToCompare(min));
+    }
+
+    template<std::size_t I>
+    static constexpr BaseType ValueAt()
+    {
+        return static_cast<BaseType>(ToCompare(min) + static_cast<CompareType>(I));
+    }
+
+    static constexpr std::size_t kCount =
+        static_cast<std::size_t>((ToCompare(max) - ToCompare(min)) + static_cast<CompareType>(1));
+
+    template<typename T, T value>
+    static constexpr bool IsValidEnum()
+    {
+        constexpr auto name = GetEnumValueFullName<EnumType, static_cast<EnumType>(value)>();
+        return name.find('(') == std::string_view::npos;
+    }
 
     template<std::size_t... I>
     static constexpr auto BuildNames(std::index_sequence<I...>)
     {
         return std::array<std::string_view, kCount>{
-            (IsValidEnum<EnumType, BaseType, static_cast<BaseType>(min + static_cast<BaseType>(I))>()
-                ? GetEnumValueShortName<EnumType, static_cast<EnumType>(min + static_cast<BaseType>(I))>()
-                : std::string_view{"<unknown>"})...
+            (IsValidEnum<BaseType, ValueAt<I>()>()
+                ? GetEnumValueShortName<EnumType, static_cast<EnumType>(ValueAt<I>())>()
+                : kUnknownName)...
         };
     }
 
@@ -99,7 +141,7 @@ private:
     static constexpr auto BuildValidMap(std::index_sequence<I...>)
     {
         return std::array<bool, kCount>{
-            IsValidEnum<EnumType, BaseType, static_cast<BaseType>(min + static_cast<BaseType>(I))>()...
+            IsValidEnum<BaseType, ValueAt<I>()>()...
         };
     }
 
