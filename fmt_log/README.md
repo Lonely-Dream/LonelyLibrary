@@ -149,10 +149,12 @@ add_executable(my_app main.cpp)
 target_link_libraries(my_app PRIVATE fmt_log::fmt_log)
 ```
 
-如果安装到了非标准路径，配置时指定：
+如果安装到了非标准路径，请在你的项目中配置 `CMAKE_PREFIX_PATH` 或者 `fmt_log_DIR` 示例：
 
-```bash
-cmake -S . -B build -DCMAKE_PREFIX_PATH=/your/install/prefix
+```cmake
+set(fmt_log_DIR "/your_path/fmt_log")
+find_package(fmt_log 1.0 REQUIRED)
+target_link_libraries(${TARGET_NAME} PRIVATE fmt_log::fmt_log)
 ```
 
 > 提示：`fmt_log` 的 `Config.cmake` 通过 `find_dependency(fmt)` 解析 PUBLIC 依赖；上一步 `cmake --install` 会自动把仓库内置的 fmt 一并安装到同一前缀，因此通常无需额外手装 fmt。如果系统已存在 fmt，请确保 `CMAKE_PREFIX_PATH` 指向期望版本，避免冲突。
