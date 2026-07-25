@@ -10,6 +10,7 @@
 #include <cerrno>
 #include <cstddef>
 #include <cstring>
+#include <ctime>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -65,6 +66,8 @@ namespace detail {
 
 bool ShouldLog(Level level) noexcept;
 
+void GetTimeInfo(struct tm& tm_buf, int64_t& now_us, int64_t& mono_sec, int64_t& mono_us) noexcept;
+
 /// @brief 输出已格式化好的消息体（不含级别前缀/时间戳/位置）
 void Emit(Level level, const char* file, int line, std::string message);
 
@@ -103,6 +106,44 @@ constexpr const char* Basename(const char* path) noexcept
                 ::fmt::format("[{}]{}", std::strerror(log_sys_errno),              \
                               ::fmt::format(__VA_ARGS__)));                        \
         }                                                                          \
+    } while (false)
+
+
+/// @brief C风格日志
+/// @note 宏会影响 errno 建议对于系统调用失败时使用 C_LOG_SYS_ERROR 来代替 C_LOG
+#define C_LOG(level,fmt,...) \
+do{ \
+    if ((level) < 0) { break; } \
+    if ((level) > ::fmt_log::kLevelMax) { break; } \
+    if ((level) > static_cast<int>(::fmt_log::GetLevel())) { break; } \
+    struct tm log_tm; \
+    int64_t now_us = 0; \
+    int64_t mono_sec = 0; \
+    int64_t mono_us = 0; \
+    ::fmt_log::detail::GetTimeInfo(log_tm, now_us, mono_sec, mono_us); \
+    char log_tbuf[64]; \
+    (void)snprintf(&log_tbuf[0], sizeof(log_tbuf), "%04d-%02d-%02d %02d:%02d:%02d.%06d", \
+        log_tm.tm_year + 1900, log_tm.tm_mon + 1, log_tm.tm_mday, \
+        log_tm.tm_hour, log_tm.tm_min, log_tm.tm_sec, static_cast<int>(now_us)); \
+    const char* log_fname = strrchr(__FILE__, std::char_traits<char>::to_int_type('/')); \
+    log_fname = (log_fname!=nullptr) ? (log_fname + 1) : __FILE__; \
+    (void)printf("[%s][%s][+%ld.%06ld][%s:%d]" fmt, \
+        ::fmt_log::LevelName(static_cast<::fmt_log::Level>(level)), \
+        &log_tbuf[0], \
+        mono_sec, mono_us, \
+        log_fname, __LINE__, \
+        ##__VA_ARGS__ \
+    ); \
+    syslog((level), "[+%ld.%06ld][%s:%d] " fmt, mono_sec, mono_us, log_fname, __LINE__, ##__VA_ARGS__); \
+    } while (false)
+
+
+/// @brief 打印 strerror 的日志
+/// @note 调用库接口错误后使用，用于代替 perror。
+#define C_LOG_SYS_ERROR(level,fmt,...) \
+do{ \
+    int log_sys_errno = errno; \
+    C_LOG((level), "[%s]" fmt, strerror(log_sys_errno), ##__VA_ARGS__); \
     } while (false)
 
 #endif  // FMT_LOG_FMT_LOG_HPP_

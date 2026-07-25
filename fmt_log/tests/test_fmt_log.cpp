@@ -12,6 +12,7 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -137,6 +138,93 @@ void TestLogSysError()
     assert(out.find("op=read") != std::string::npos);
 }
 
+void TestLevelName()
+{
+    assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Emerg))   == "EMG");
+    assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Alert))   == "ALT");
+    assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Crit))    == "CRT");
+    assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Err))     == "ERR");
+    assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Warning)) == "WRN");
+    assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Notice))  == "NTC");
+    assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Info))    == "INF");
+    assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Debug))   == "DBG");
+    // out-of-range values are clamped
+    assert(fmt_log::LevelName(static_cast<fmt_log::Level>(-1))  != nullptr);
+    assert(fmt_log::LevelName(static_cast<fmt_log::Level>(999)) != nullptr);
+}
+
+void TestCLog()
+{
+    StdoutCapture cap;
+    fmt_log::SetLevel(fmt_log::Level::Debug);
+    C_LOG(static_cast<int>(fmt_log::Level::Info), "[info] n=%d\n", 7);
+    C_LOG(static_cast<int>(fmt_log::Level::Warning), "[warn] s=%s\n", "hello");
+    const std::string out = cap.Read();
+    assert(out.find("[INF]") != std::string::npos);
+    assert(out.find("n=7") != std::string::npos);
+    assert(out.find("[WRN]") != std::string::npos);
+    assert(out.find("s=hello") != std::string::npos);
+    // filename should appear
+    assert(out.find("test_fmt_log.cpp") != std::string::npos);
+}
+
+void TestCLogFiltering()
+{
+    StdoutCapture cap;
+    fmt_log::SetLevel(fmt_log::Level::Err);
+    C_LOG(static_cast<int>(fmt_log::Level::Info),  "clog-filtered\n");
+    C_LOG(static_cast<int>(fmt_log::Level::Err),   "clog-visible\n");
+    const std::string out = cap.Read();
+    assert(out.find("clog-filtered") == std::string::npos);
+    assert(out.find("clog-visible")  != std::string::npos);
+}
+
+void TestCLogSysError()
+{
+    StdoutCapture cap;
+    fmt_log::SetLevel(fmt_log::Level::Debug);
+    errno = EINVAL;
+    C_LOG_SYS_ERROR(static_cast<int>(fmt_log::Level::Err), " op=%s\n", "write");
+    const std::string out = cap.Read();
+    const char* expected = std::strerror(EINVAL);
+    assert(out.find(expected) != std::string::npos);
+    assert(out.find("op=write") != std::string::npos);
+}
+
+void TestMemoryHexTruncation()
+{
+    StdoutCapture cap;
+    fmt_log::SetLevel(fmt_log::Level::Debug);
+    // Create a buffer larger than FMT_LOG_MEM_BUF_SIZE so truncation kicks in.
+    std::vector<std::uint8_t> large(FMT_LOG_MEM_BUF_SIZE + 64, 0xAB);
+    fmt_log::LogMemoryHex(fmt_log::Level::Info, "large:", large.data(),
+                          large.size());
+    const std::string out = cap.Read();
+    assert(out.find("large:") != std::string::npos);
+    assert(out.find("...") != std::string::npos);  // truncation marker
+    assert(out.find("AB") != std::string::npos);
+}
+
+void TestConcurrentLogging()
+{
+    // Verify no crash or deadlock when multiple threads log simultaneously.
+    fmt_log::SetLevel(fmt_log::Level::Debug);
+    constexpr int kThreads = 4;
+    constexpr int kIter    = 50;
+    std::vector<std::thread> threads;
+    threads.reserve(kThreads);
+    for (int t = 0; t < kThreads; ++t) {
+        threads.emplace_back([t]() {
+            for (int i = 0; i < kIter; ++i) {
+                LOG(fmt_log::Level::Debug, "thread={} iter={}", t, i);
+            }
+        });
+    }
+    for (auto& th : threads) {
+        th.join();
+    }
+}
+
 }  // namespace
 
 int main()
@@ -150,6 +238,12 @@ int main()
     TestLogMemoryStr();
     TestLogMemoryEmpty();
     TestLogSysError();
+    TestLevelName();
+    TestCLog();
+    TestCLogFiltering();
+    TestCLogSysError();
+    TestMemoryHexTruncation();
+    TestConcurrentLogging();
 
     fmt_log::Deinit();
     std::puts("all fmt_log tests passed");

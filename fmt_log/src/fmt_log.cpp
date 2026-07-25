@@ -98,27 +98,29 @@ bool ShouldLog(Level level) noexcept
     return v <= g_level.load(std::memory_order_relaxed);
 }
 
-void Emit(Level level, const char* file, int line, std::string message)
+void GetTimeInfo(struct tm& tm_buf, int64_t& now_us, int64_t& mono_sec, int64_t& mono_us) noexcept
 {
     EnsureOrigin();
 
     // Wall-clock timestamp.
     const auto now = std::chrono::system_clock::now();
     const auto now_t = std::chrono::system_clock::to_time_t(now);
-    const auto now_us = std::chrono::duration_cast<std::chrono::microseconds>(
-                            now.time_since_epoch())
-                            .count()
-                        % 1000000;
-    std::tm tm_buf{};
+    now_us = std::chrono::duration_cast<std::chrono::microseconds>(now.time_since_epoch()).count() % 1000000;
     (void)localtime_r(&now_t, &tm_buf);
 
     // Monotonic offset since origin.
     const auto mono = std::chrono::steady_clock::now() - g_origin;
-    const auto mono_sec
-        = std::chrono::duration_cast<std::chrono::seconds>(mono).count();
-    const auto mono_us
-        = std::chrono::duration_cast<std::chrono::microseconds>(mono).count()
-          % 1000000;
+    mono_sec = std::chrono::duration_cast<std::chrono::seconds>(mono).count();
+    mono_us = std::chrono::duration_cast<std::chrono::microseconds>(mono).count() % 1000000;
+}
+
+void Emit(Level level, const char* file, int line, std::string message)
+{
+    struct tm tm_buf;
+    int64_t now_us = 0;
+    int64_t mono_sec = 0;
+    int64_t mono_us = 0;
+    GetTimeInfo(tm_buf, now_us, mono_sec, mono_us);
 
     const char* basename = Basename(file);
     const int level_idx = ClampLevelValue(static_cast<int>(level));
