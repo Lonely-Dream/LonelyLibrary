@@ -29,12 +29,21 @@ enum class Level : int {
     Emerg   = LOG_EMERG,
     Alert   = LOG_ALERT,
     Crit    = LOG_CRIT,
-    Error     = LOG_ERR,
+    Error   = LOG_ERR,
     Warning = LOG_WARNING,
     Notice  = LOG_NOTICE,
     Info    = LOG_INFO,
     Debug   = LOG_DEBUG,
 };
+
+constexpr auto Emerg = Level::Emerg;
+constexpr auto Alert = Level::Alert;
+constexpr auto Crit = Level::Crit;
+constexpr auto Error = Level::Error;
+constexpr auto Warning = Level::Warning;
+constexpr auto Notice = Level::Notice;
+constexpr auto Info = Level::Info;
+constexpr auto Debug = Level::Debug;
 
 /// @brief 级别名表上限（与 syslog 优先级语义一致：取值 0..kLevelMax）
 inline constexpr int kLevelMax = LOG_PRIMASK;

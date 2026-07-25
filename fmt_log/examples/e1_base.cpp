@@ -45,6 +45,7 @@ int main()
 
     // 演示各级别
     LOG(Level::Error, "error level log, code={}", 42);
+    LOG(fmt_log::Info, "info level log, name={}", "alice");
     LOG(Level::Warning, "warning level log {} {} {}",
         static_cast<uint8_t>(42), sizeof(int), static_cast<size_t>(42));
     LOG(Level::Notice, "notice level log {}", Test::AAA::Color::Red);
