@@ -75,9 +75,9 @@ void TestLevelGetSet()
 void TestLevelFiltering()
 {
     StdoutCapture cap;
-    fmt_log::SetLevel(fmt_log::Level::Err);
+    fmt_log::SetLevel(fmt_log::Level::Error);
     LOG(fmt_log::Level::Info, "info-should-be-filtered");
-    LOG(fmt_log::Level::Err, "err-should-appear name={}", "alice");
+    LOG(fmt_log::Level::Error, "err-should-appear name={}", "alice");
     const std::string out = cap.Read();
     assert(out.find("info-should-be-filtered") == std::string::npos);
     assert(out.find("err-should-appear name=alice") != std::string::npos);
@@ -131,7 +131,7 @@ void TestLogSysError()
     StdoutCapture cap;
     fmt_log::SetLevel(fmt_log::Level::Debug);
     errno = EBADF;
-    LOG_SYS_ERROR(fmt_log::Level::Err, " op={}", "read");
+    LOG_SYS_ERROR(fmt_log::Level::Error, " op={}", "read");
     const std::string out = cap.Read();
     const char* expected = std::strerror(EBADF);
     assert(out.find(expected) != std::string::npos);
@@ -143,7 +143,7 @@ void TestLevelName()
     assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Emerg))   == "EMG");
     assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Alert))   == "ALT");
     assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Crit))    == "CRT");
-    assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Err))     == "ERR");
+    assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Error))     == "ERR");
     assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Warning)) == "WRN");
     assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Notice))  == "NTC");
     assert(std::string_view(fmt_log::LevelName(fmt_log::Level::Info))    == "INF");
@@ -171,9 +171,9 @@ void TestCLog()
 void TestCLogFiltering()
 {
     StdoutCapture cap;
-    fmt_log::SetLevel(fmt_log::Level::Err);
+    fmt_log::SetLevel(fmt_log::Level::Error);
     C_LOG(static_cast<int>(fmt_log::Level::Info),  "clog-filtered\n");
-    C_LOG(static_cast<int>(fmt_log::Level::Err),   "clog-visible\n");
+    C_LOG(static_cast<int>(fmt_log::Level::Error),   "clog-visible\n");
     const std::string out = cap.Read();
     assert(out.find("clog-filtered") == std::string::npos);
     assert(out.find("clog-visible")  != std::string::npos);
@@ -184,7 +184,7 @@ void TestCLogSysError()
     StdoutCapture cap;
     fmt_log::SetLevel(fmt_log::Level::Debug);
     errno = EINVAL;
-    C_LOG_SYS_ERROR(static_cast<int>(fmt_log::Level::Err), " op=%s\n", "write");
+    C_LOG_SYS_ERROR(static_cast<int>(fmt_log::Level::Error), " op=%s\n", "write");
     const std::string out = cap.Read();
     const char* expected = std::strerror(EINVAL);
     assert(out.find(expected) != std::string::npos);

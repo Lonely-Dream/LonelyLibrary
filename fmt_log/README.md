@@ -170,7 +170,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE fmt_log::fmt_log)
 
 namespace fmt_log {
     enum class Level : int {
-        Emerg, Alert, Crit, Err, Warning, Notice, Info, Debug,
+        Emerg, Alert, Crit, Error, Warning, Notice, Info, Debug,
     };
 
     void Init(std::string_view app_name, Level level);
@@ -199,7 +199,7 @@ LOG_SYS_ERROR(level, "...", args...);   // 自动附加 [strerror(errno)]
 | 0 | EMERG   | `Level::Emerg`   | `EMG` |
 | 1 | ALERT   | `Level::Alert`   | `ALT` |
 | 2 | CRIT    | `Level::Crit`    | `CRT` |
-| 3 | ERR     | `Level::Err`     | `ERR` |
+| 3 | ERR     | `Level::Error`     | `ERR` |
 | 4 | WARNING | `Level::Warning` | `WRN` |
 | 5 | NOTICE  | `Level::Notice`  | `NTC` |
 | 6 | INFO    | `Level::Info`    | `INF` |
@@ -229,7 +229,7 @@ int main() {
     LOG(Level::Info, "join: {:02X}", fmt::join(buf, " "));
 
     if (::read(-1, nullptr, 0) < 0) {
-        LOG_SYS_ERROR(Level::Err, " read failed (fd={})", -1);
+        LOG_SYS_ERROR(Level::Error, " read failed (fd={})", -1);
     }
 
     fmt_log::Deinit();

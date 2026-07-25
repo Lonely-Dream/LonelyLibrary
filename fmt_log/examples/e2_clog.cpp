@@ -31,14 +31,14 @@ int main()
           "this line should NOT appear (filtered)\n");
     C_LOG(LOG_WARNING,
           "warning: threshold crossed, value=%u\n", 99U);
-    C_LOG(static_cast<int>(fmt_log::Level::Err),
+    C_LOG(static_cast<int>(fmt_log::Level::Error),
           "error: code=%d msg=%s\n", -1, "something went wrong");
 
     fmt_log::SetLevel(fmt_log::Level::Debug);
 
     // ── C_LOG_SYS_ERROR：自动附加 strerror(errno) ───────────────────────────
     (void)read(-1, nullptr, 0);   // 故意触发 EBADF
-    C_LOG_SYS_ERROR(static_cast<int>(fmt_log::Level::Err),
+    C_LOG_SYS_ERROR(static_cast<int>(fmt_log::Level::Error),
                     " syscall=read fd=%d\n", -1);
 
     // ── 与 LOG（fmt 风格）混用 ────────────────────────────────────────────────

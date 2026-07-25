@@ -44,7 +44,7 @@ int main()
     fmt_log::SetLevel(Level::Debug);
 
     // 演示各级别
-    LOG(Level::Err, "error level log, code={}", 42);
+    LOG(Level::Error, "error level log, code={}", 42);
     LOG(Level::Warning, "warning level log {} {} {}",
         static_cast<uint8_t>(42), sizeof(int), static_cast<size_t>(42));
     LOG(Level::Notice, "notice level log {}", Test::AAA::Color::Red);
@@ -71,7 +71,7 @@ int main()
 
     // 系统错误
     (void)read(-1, nullptr, 0);
-    LOG_SYS_ERROR(Level::Err, " read failed.");
+    LOG_SYS_ERROR(Level::Error, " read failed.");
 
     LOG(Level::Info, "C++ fmt_log example finished");
     fmt_log::Deinit();

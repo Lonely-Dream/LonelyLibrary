@@ -29,7 +29,7 @@ enum class Level : int {
     Emerg   = LOG_EMERG,
     Alert   = LOG_ALERT,
     Crit    = LOG_CRIT,
-    Err     = LOG_ERR,
+    Error     = LOG_ERR,
     Warning = LOG_WARNING,
     Notice  = LOG_NOTICE,
     Info    = LOG_INFO,
