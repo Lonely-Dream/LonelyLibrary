@@ -3,6 +3,7 @@ build_*/
 .vscode
 .cache/
 compile_commands.json
+local_lib
 
 *.o
 *.obj
