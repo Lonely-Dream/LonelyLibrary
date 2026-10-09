@@ -9,8 +9,8 @@
 #include <stddef.h>
 
 
-#define SHM_PROVIDER (1)
-#define SHM_USER (0)
+#define SHM_PROVIDER (1u)
+#define SHM_USER (0u)
 
 #define SHM_EC_OK (0)
 #define SHM_EC_PATH_IS_NULL (-1)

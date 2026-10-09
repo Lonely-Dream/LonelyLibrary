@@ -15,6 +15,7 @@ add_library(${PROJECT_NAME} STATIC
     src/share_memory.c
 )
 add_library(${PROJECT_NAME}::${PROJECT_NAME} ALIAS ${PROJECT_NAME})
+target_link_libraries(${PROJECT_NAME} PRIVATE rt)
 
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Werror)
 

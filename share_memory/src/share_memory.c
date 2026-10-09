@@ -7,7 +7,7 @@
 #include <unistd.h>
 
 
-#define SHM_RETRY_INTERVAL_MS (5)
+#define SHM_RETRY_INTERVAL_MS (5u)
 
 static int InitShareMemoryProvider(const char* path, void** addr, size_t size)
 {
@@ -19,16 +19,16 @@ static int InitShareMemoryProvider(const char* path, void** addr, size_t size)
 
     ret = ftruncate(shm_fd, size);
     if (ret < 0) {
-        close(shm_fd);
+        (void)close(shm_fd);
         return SHM_EC_FTRUNCATE_FAILED;
     }
 
     *addr = (void*)mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, shm_fd, 0);
     if (*addr == MAP_FAILED) {
-        close(shm_fd);
+        (void)close(shm_fd);
         return SHM_EC_MMAP_FAILED;
     }
-    close(shm_fd);
+    (void)close(shm_fd);
     return SHM_EC_OK;
 }
 
@@ -45,7 +45,7 @@ static int InitShareMemoryUser(const char* path, void** addr, size_t size, size_
         if (errno != ENOENT) {
             return SHM_EC_SHM_OPEN_FAILED;
         }
-        usleep(SHM_RETRY_INTERVAL_MS * 1000);
+        (void)usleep(SHM_RETRY_INTERVAL_MS * 1000u);
     }
     if (shm_fd < 0) {
         return SHM_EC_SHM_OPEN_TIMEOUT;
@@ -55,26 +55,26 @@ static int InitShareMemoryUser(const char* path, void** addr, size_t size, size_
     for (size_t i = 0; i < retry_times; ++i) {
         struct stat st;
         if (fstat(shm_fd, &st) != 0) {
-            close(shm_fd);
+            (void)close(shm_fd);
             return SHM_EC_FSTAT_FAILED;
         }
         if (st.st_size >= (off_t)size) {
             size_ready_flag = 1;
             break;
         }
-        usleep(SHM_RETRY_INTERVAL_MS * 1000);
+        (void)usleep(SHM_RETRY_INTERVAL_MS * 1000u);
     }
-    if (!size_ready_flag) {
-        close(shm_fd);
+    if (size_ready_flag != 1) {
+        (void)close(shm_fd);
         return SHM_EC_FSTAT_TIMEOUT;
     }
 
     *addr = (void*)mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, shm_fd, 0);
     if (*addr == MAP_FAILED) {
-        close(shm_fd);
+        (void)close(shm_fd);
         return SHM_EC_MMAP_FAILED;
     }
-    close(shm_fd);
+    (void)close(shm_fd);
     return SHM_EC_OK;
 }
 
@@ -92,7 +92,7 @@ int InitShareMemory(const char* path, void** addr, size_t size, uint8_t is_provi
     if (addr == NULL) {
         return SHM_EC_ADDR_IS_NULL;
     }
-    if (size == 0) {
+    if (size == 0u) {
         return SHM_EC_SIZE_INVALID;
     }
     *addr = NULL;

@@ -3,8 +3,8 @@ cmake_minimum_required(VERSION 3.14)
 # 配置日志库
 # local_lib
 # share_memory/examples/CMakeLists.txt
-list(APPEND CMAKE_PREFIX_PATH "../../local_lib")
-find_package(log 1.0 REQUIRED)
+# list(APPEND CMAKE_PREFIX_PATH "../../local_lib")
+# find_package(log 1.0 REQUIRED)
 
 
 file(GLOB EXAMPLE_SOURCES
