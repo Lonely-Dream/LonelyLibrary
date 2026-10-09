@@ -54,11 +54,11 @@ if(FMT_LOG_BUILD_SHARED)
 endif()
 
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Werror)
-target_link_libraries(${PROJECT_NAME} PRIVATE 
-    -Wl,--no-as-needed
-    pthread
-    -Wl,--as-needed
-)
+# target_link_libraries(${PROJECT_NAME} PRIVATE 
+#     -Wl,--no-as-needed
+#     pthread
+#     -Wl,--as-needed
+# )
 target_link_libraries(${PROJECT_NAME} PUBLIC fmt::fmt)
 
 target_include_directories(${PROJECT_NAME}
