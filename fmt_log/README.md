@@ -132,7 +132,7 @@ target_link_libraries(my_app PRIVATE fmt_log::fmt_log)
 先将库与 fmt 一并安装到自定义路径：
 
 ```bash
-cmake -S /path/to/LonelyLibrary/fmt_log -B build_install
+cmake -S /path/to/LonelyLibrary/fmt_log -B build_install -DCMAKE_INSTALL_PREFIX="/your_path"
 cmake --build build_install --target install
 ```
 
@@ -150,6 +150,12 @@ target_link_libraries(my_app PRIVATE fmt_log::fmt_log)
 ```
 
 如果安装到了非标准路径，请在你的项目中配置 `CMAKE_PREFIX_PATH` 或者 `fmt_log_DIR` 示例：
+
+```cmake
+list(APPEND CMAKE_PREFIX_PATH "/your_path/fmt_log")
+find_package(fmt_log 1.0 REQUIRED)
+target_link_libraries(${TARGET_NAME} PRIVATE fmt_log::fmt_log)
+```
 
 ```cmake
 set(fmt_log_DIR "/your_path/fmt_log")
